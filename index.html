@@ -113,7 +113,6 @@ body.printing-single .is-print-target{box-shadow:none;border:1px solid #ccc;brea
 
   <section class="hero">
     <div class="hero-card">
-      <div class="eyebrow">For design students, by a design student</div>
       <h1>Big brief.<br>Small steps.<br>No all-nighter.</h1>
       <p>Studio Sprint turns a scary packaging, branding or poster brief into a calm day-by-day plan — research, sketches, mockups, print files and critique prep, scheduled against the hours you actually have each day — and it warns you honestly when a plan doesn't fit.</p>
     </div>
@@ -166,7 +165,7 @@ body.printing-single .is-print-target{box-shadow:none;border:1px solid #ccc;brea
           <div class="two">
             <div>
               <label for="hours">Hours per day</label>
-              <select id="hours"><option>0.5</option><option>1</option><option>1.5</option><option selected>2</option><option>2.5</option><option>3</option><option>4</option></select>
+              <input id="hours" type="number" min="0.5" max="12" step="0.5" value="2" inputmode="decimal">
             </div>
             <div>
               <label for="level">Confidence</label>
@@ -586,12 +585,7 @@ function startEdit(id){
   editingId=id;
   $("#title").value=p.title;$("#course").value=p.course||"";$("#type").value=p.type;
   $("#due").value=p.due;
-  const hoursSel=$("#hours"),hoursVal=String(p.hours);
-  if(![...hoursSel.options].some(o=>o.value===hoursVal)){
-    const opt=document.createElement("option");opt.value=hoursVal;
-    opt.textContent=`${hoursVal} hrs/day (custom)`;hoursSel.appendChild(opt);
-  }
-  hoursSel.value=hoursVal;$("#level").value=p.level||"mid";
+  $("#hours").value=p.hours;$("#level").value=p.level||"mid";
   $("#deliverables").value=p.deliverables||"";$("#notes").value=p.notes||"";
   $("#addTitle").textContent="Edit brief";
   $("#submitBtn").textContent="Rebuild plan with new settings →";
@@ -614,6 +608,7 @@ $("#addForm").addEventListener("submit",e=>{
     type:$("#type").value,due:$("#due").value,hours:+$("#hours").value,
     level:$("#level").value,deliverables:$("#deliverables").value.trim(),notes:$("#notes").value.trim()};
   if(!data.title||!data.due)return;
+  if(!Number.isFinite(data.hours)||data.hours<0.5||data.hours>12){toast("Hours per day must be between 0.5 and 12.");return}
   if(parseDate(data.due)<today0()){toast("That deadline is in the past — pick a future date.");return}
   let p;
   if(editingId){
