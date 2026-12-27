@@ -175,7 +175,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:34px;text-al
           <button class="btn orange" id="submitBtn" style="width:100%;margin-top:18px" type="submit">Build my day-by-day plan →</button>
           <button class="btn ghost" id="cancelEditBtn" style="width:100%;margin-top:8px;display:none" type="button">Cancel editing</button>
         </form>
-        <div class="hint"><b>How it works:</b> every step has an estimated duration. The scheduler packs steps into your available hours per day, reserves the final day for critique prep and file checks, and flags <b>Overloaded</b> with concrete fixes when the maths doesn't fit. Paste your deliverables below — the brief itself adds matching steps (A2 poster → bleed &amp; readability checks, packaging → dieline &amp; CMYK checks).</div>
+        <div class="hint"><b>How it works:</b> every step has an estimated duration. The scheduler packs steps into your available hours per day, reserves the final day for critique prep and file checks, and flags <b>Overloaded</b> with concrete fixes when the maths doesn't fit. Paste your deliverables below — rule-based deliverable matching adds production steps for keywords it recognises (A2 poster → bleed &amp; readability checks, packaging → dieline &amp; CMYK checks; negated items like “no mockup” are skipped).</div>
       </section>
 
       <section class="panel critique">
@@ -268,8 +268,11 @@ const WORKFLOWS={
   ["Submit early","Upload a day ahead if you can. Future you says thanks.",0.5,2]]
 };
 
-/* Rule engine: keywords in the deliverables text add matching production steps.
-   Inserted just before the final step so they land late in the workflow. */
+/* Rule-based deliverable matching (not AI brief understanding): keywords in the
+   deliverables text add matching production steps, inserted just before the
+   final step so they land late in the workflow. Negated mentions
+   ("don't need mockup photography", "no CMYK", "不需要 mockup") do not trigger,
+   and duplicate steps are de-duplicated by title. */
 const BRIEF_RULES=[
  {re:/\ba[0-5]\b|poster|print|printed|printing/i,step:["Print-spec check: size, bleed, readability","Confirm trim size, 3mm bleed, safe margins; check type is readable from the intended viewing distance. Print a test strip if unsure.",1,1]},
  {re:/cmyk|pantone|spot colou?r/i,step:["CMYK / spot-colour proof","Convert a copy to CMYK, check rich blacks and skin/brand colours for muddy shifts before exporting.",0.5,1]},
@@ -284,11 +287,28 @@ const BRIEF_RULES=[
  {re:/\bapp\b|ui\b|ux\b|website|web\b|interface|prototype/i,step:["Interactive prototype pass","Link the key screens, test the main flow on a real phone, fix dead ends.",2,2]},
  {re:/essay|report|writing|words|论文|报告/i,step:["Writing & references pass","Draft, then a separate pass for citations, captions and word count.",2,1]},
 ];
+const NEG_BEFORE=/(?:\b(?:don'?t|do not|doesn'?t|didn'?t|no|not|without|never|skip|exclude|excluded|unnecessary|isn'?t|aren'?t)\b|不需要|不要|无需|没有|不用|免)[^,;.\n，。；]{0,40}$/i;
+const NEG_AFTER=/^\s*(?:is\s+)?(?:not\s+(?:needed|required)|unnecessary|不需要|不要|无需|不用)/i;
+function ruleMatches(re,text){
+  // True only if some keyword hit is NOT in a negated context.
+  const flags=re.flags.includes("g")?re.flags:re.flags+"g";
+  const rx=new RegExp(re.source,flags);
+  let m;
+  while((m=rx.exec(text))){
+    const clauseStart=Math.max(text.lastIndexOf(",",m.index),text.lastIndexOf(";",m.index),
+      text.lastIndexOf(".",m.index),text.lastIndexOf("\n",m.index),text.lastIndexOf("，",m.index),text.lastIndexOf("。",m.index),text.lastIndexOf("；",m.index))+1;
+    const before=text.slice(clauseStart,m.index);
+    const after=text.slice(m.index+m[0].length,m.index+m[0].length+24);
+    if(!NEG_BEFORE.test(before)&&!NEG_AFTER.test(after))return true;
+    if(m[0]==="")rx.lastIndex++;
+  }
+  return false;
+}
 function briefSteps(deliverables){
   const text=String(deliverables||"");
   const seen=new Set(),out=[];
   for(const r of BRIEF_RULES){
-    if(r.re.test(text)&&!seen.has(r.step[0])){seen.add(r.step[0]);out.push({title:r.step[0],note:r.step[1],est:r.step[2],priority:r.step[3],fromBrief:true})}
+    if(ruleMatches(r.re,text)&&!seen.has(r.step[0])){seen.add(r.step[0]);out.push({title:r.step[0],note:r.step[1],est:r.step[2],priority:r.step[3],fromBrief:true})}
   }
   return out;
 }
@@ -308,17 +328,21 @@ const CRITIQUE=[
    - Each day's load never exceeds hours/day (a step longer than one day spans
      multiple days and is labelled as such).
    - The final day is reserved: only the last step (final files / critique prep)
-     plus a buffer may land there; earlier steps are packed before it.
+     plus a buffer may land there; earlier steps are packed before it. The final
+     day still obeys the hours/day cap — if the final step alone needs more than
+     one day's hours, that excess counts toward the shortfall like any other.
    - If total work > available capacity, the plan is flagged Overloaded with the
-     shortfall and concrete fixes (add hours/day, cut optional steps, extend).
-     Overflow steps are pinned to the deadline and marked, never hidden. */
+     shortfall (body overflow + final-day excess) and concrete fixes (add
+     hours/day, cut optional steps, extend). Overflow steps are pinned to the
+     deadline and marked, never hidden. */
 function buildSteps(p){
   let flow=(WORKFLOWS[p.type]||WORKFLOWS.general).map(([title,note,est,priority])=>({title,note,est,priority}));
   if(p.level==="low"){
     flow.splice(2,0,{title:"Extra sketch round",note:"Nervous is normal. More thumbnails now = fewer tears later.",est:1.5,priority:3});
     flow.splice(flow.length-1,0,{title:"Ask the tutor one question",note:"Bring two options and ask which direction has legs. Tutors love this.",est:0.5,priority:2});
   }
-  const extra=briefSteps(p.deliverables);
+  const flowTitles=new Set(flow.map(s=>s.title.toLowerCase()));
+  const extra=briefSteps(p.deliverables).filter(s=>!flowTitles.has(s.title.toLowerCase()));
   if(extra.length)flow.splice(flow.length-1,0,...extra);
   return flow;
 }
@@ -335,7 +359,9 @@ function schedule(p){
   const bodyDays=Math.max(0,totalDays-1);
   const bodyCapacity=bodyDays*perDay;
   const capacity=totalDays*perDay;
-  const overloaded=bodyHours>bodyCapacity||finalStep.est>perDay&&totalDays===1;
+  const bodyShortfall=Math.max(0,bodyHours-bodyCapacity);
+  const finalOver=Math.max(0,finalStep.est-perDay); // final day obeys the same cap
+  const overloaded=bodyShortfall>0||finalOver>0;
   // Pack body steps forward, respecting per-day capacity.
   let dayIdx=0,usedToday=0;
   const dayLoads={};
@@ -362,27 +388,31 @@ function schedule(p){
   });
   finalStep.date=p.due;
   finalStep.spanDays=1;
-  finalStep.overflow=false;
+  finalStep.overflow=finalOver>0;
   finalStep.reserved=true;
-  const shortfall=Math.max(0,Math.round((bodyHours-bodyCapacity)*10)/10);
+  const shortfall=Math.round((bodyShortfall+finalOver)*10)/10;
   const optional=steps.filter(s=>s.priority===3);
   const optionalHours=optional.reduce((a,s)=>a+s.est,0);
   const fixes=[];
   if(overloaded){
-    if(bodyDays>0)fixes.push(`Add about ${Math.ceil(shortfall/bodyDays*2)/2}h/day (→ ${perDay+Math.ceil(shortfall/bodyDays*2)/2}h/day) to make it fit.`);
-    if(optional.length)fixes.push(`Cut optional step${optional.length>1?"s":""} (${optional.map(s=>`“${s.title}”`).join(", ")}) to save ${hrs(optionalHours)}.`);
-    fixes.push(`Or move the deadline out by ${Math.max(1,Math.ceil(shortfall/perDay))} day${Math.ceil(shortfall/perDay)>1?"s":""}.`);
+    // Hours/day that would make BOTH the body and the final day fit.
+    const required=Math.max(bodyDays>0?bodyHours/bodyDays:0,finalStep.est);
+    const add=Math.ceil((required-perDay)*2)/2;
+    if(add>0)fixes.push(`Add about ${add}h/day (→ ${perDay+add}h/day) to make it fit.`);
+    if(finalOver>0)fixes.push(`The final-day step alone needs ${hrs(finalStep.est)} but you have ${hrs(perDay)} that day — raise hours/day to at least ${hrs(finalStep.est)}, or start final files a day early. Extending the deadline alone won't shrink it.`);
+    if(optional.length&&bodyShortfall>0)fixes.push(`Cut optional step${optional.length>1?"s":""} (${optional.map(s=>`“${s.title}”`).join(", ")}) to save ${hrs(optionalHours)}.`);
+    if(bodyShortfall>0)fixes.push(`Or move the deadline out by ${Math.max(1,Math.ceil(bodyShortfall/perDay))} day${Math.ceil(bodyShortfall/perDay)>1?"s":""}.`);
     fixes.push("Core steps are never auto-cut — the plan shows the overload instead of pretending it fits.");
   }
   return {steps,totalHours:Math.round(totalHours*10)/10,capacity,bodyHours:Math.round(bodyHours*10)/10,
-    bodyCapacity,totalDays,perDay,overloaded,shortfall,fixes,dayLoads};
+    bodyCapacity,totalDays,perDay,overloaded,shortfall,finalOver:Math.round(finalOver*10)/10,fixes,dayLoads};
 }
 function planProject(p){
   const r=schedule(p);
   const prevDone=new Map((p.steps||[]).map(s=>[s.title,s.done]));
   p.steps=r.steps.map(s=>({...s,done:!!prevDone.get(s.title)}));
   p.load={totalHours:r.totalHours,capacity:r.capacity,totalDays:r.totalDays,perDay:r.perDay,
-    overloaded:r.overloaded,shortfall:r.shortfall,fixes:r.fixes};
+    overloaded:r.overloaded,shortfall:r.shortfall,finalOver:r.finalOver,fixes:r.fixes};
   return p;
 }
 
@@ -458,7 +488,7 @@ function loadBox(p){
   if(L.overloaded)return `<div class="loadbox over"><b>⚠ Overloaded — this plan doesn't fit.</b>
     It needs about <b>${hrs(L.totalHours)}</b> of work but you have <b>${hrs(L.capacity)}</b>
     (${L.totalDays} day${L.totalDays>1?"s":""} × ${hrs(L.perDay)}/day, final day reserved for critique prep),
-    so it's short by roughly <b>${hrs(L.shortfall)}</b>. Steps that spill over are marked below.
+    so it's short by roughly <b>${hrs(L.shortfall)}</b>${L.finalOver?` (including <b>${hrs(L.finalOver)}</b> the final-day step exceeds that day's ${hrs(L.perDay)})`:""}. Steps that spill over are marked below.
     <ul>${L.fixes.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>`;
   return `<div class="loadbox ok"><b>✓ Fits your schedule.</b> About ${hrs(L.totalHours)} of work across
     ${L.totalDays} days at ${hrs(L.perDay)}/day (capacity ${hrs(L.capacity)}), final day reserved for critique prep &amp; file checks.</div>`;
