@@ -26,8 +26,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;fl
 .hero{display:grid;grid-template-columns:1.25fr .75fr;gap:26px;margin:34px 0 26px;align-items:stretch}
 @media(max-width:860px){.hero{grid-template-columns:1fr}}
 .hero-card{background:var(--ink);color:#fff;border-radius:26px;padding:38px;position:relative;overflow:hidden}
-.hero-card:after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:var(--accent);opacity:.9}
-.hero-card:before{content:"";position:absolute;right:70px;bottom:-90px;width:180px;height:180px;border-radius:50%;border:34px solid var(--gold);opacity:.85}
+.hero-card:after{content:"";position:absolute;right:-90px;top:-90px;width:240px;height:240px;border-radius:50%;background:var(--accent);opacity:.45;pointer-events:none;z-index:0}
+.hero-card:before{content:"";position:absolute;right:30px;bottom:-130px;width:180px;height:180px;border-radius:50%;border:34px solid var(--gold);opacity:.28;transform:translate(18%,22%);pointer-events:none;z-index:0}
+.hero-card>*{position:relative;z-index:1}
 .hero h1{font-size:clamp(38px,6vw,64px);line-height:.98;letter-spacing:-.035em;margin:10px 0 16px;position:relative;z-index:1}
 .hero p{font-size:17px;line-height:1.55;color:#e8e2d4;max-width:560px;position:relative;z-index:1}
 .eyebrow{font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);position:relative;z-index:1}
@@ -93,7 +94,10 @@ li.done .stitle{text-decoration:line-through;color:var(--muted)}
 footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:34px;text-align:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:13px 20px;border-radius:999px;font-weight:800;box-shadow:var(--shadow);transition:.3s;z-index:9;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
-@media print{header .btn,.toolbar,.pactions,.focus{display:none}body{background:#fff}}
+@media print{header .btn,.toolbar,.pactions,.focus{display:none}body{background:#fff}
+body.printing-single .wrap>*:not(.grid),body.printing-single .grid>div:first-child,body.printing-single .project:not(.is-print-target){display:none!important}
+body.printing-single .grid{display:block}
+body.printing-single .is-print-target{box-shadow:none;border:1px solid #ccc;break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -217,7 +221,7 @@ const parseDate=s=>{const[a,b,c]=String(s).split("-").map(Number);return new Dat
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmt=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hrs=h=>h%1===0?`${h}h`:`${h}h`;
+const hrs=h=>Number.isInteger(h)?`${h}h`:`${(+h).toFixed(1)}h`;
 
 /* Step template: [title, tip, estimatedHours, priority]
    priority: 1 = core (never cut), 2 = normal, 3 = optional (first to cut when overloaded) */
@@ -284,11 +288,11 @@ const BRIEF_RULES=[
  {re:/pdf|upload|submit|portal|hand.?in/i,step:["Submission-file check","Export exactly as specified (format, size limit, file naming), open the exported file once to verify, keep a backup copy.",0.5,1]},
  {re:/video|animation|motion|reel/i,step:["Motion export check","Export a test render early: resolution, frame rate, audio levels, captions burned or sidecar as required.",1.5,2]},
  {re:/photo|photography|shoot/i,step:["Photo shoot & selection","Shoot more than you need, select ruthlessly, colour-correct the final set only.",2,2]},
- {re:/\bapp\b|ui\b|ux\b|website|web\b|interface|prototype/i,step:["Interactive prototype pass","Link the key screens, test the main flow on a real phone, fix dead ends.",2,2]},
+ {re:/\b(app|ui|ux|website|web|interface|prototype)\b/i,step:["Interactive prototype pass","Link the key screens, test the main flow on a real phone, fix dead ends.",2,2]},
  {re:/essay|report|writing|words|论文|报告/i,step:["Writing & references pass","Draft, then a separate pass for citations, captions and word count.",2,1]},
 ];
-const NEG_BEFORE=/(?:\b(?:don'?t|do not|doesn'?t|didn'?t|no|not|without|never|skip|exclude|excluded|unnecessary|isn'?t|aren'?t)\b|不需要|不要|无需|没有|不用|免)[^,;.\n，。；]{0,40}$/i;
-const NEG_AFTER=/^\s*(?:is\s+)?(?:not\s+(?:needed|required)|unnecessary|不需要|不要|无需|不用)/i;
+const NEG_BEFORE=/(?:\b(?:don'?t|do not|doesn'?t|didn'?t|no|not|without|never|skip|exclude|excluded|omit|unnecessary|isn'?t|aren'?t|already\s+(?:did|done|finished|completed|made|have|got)|finished|completed|provided|supplied)\b|不需要|不要|无需|没有|不用|免|已完成|已经完成|已做完|做完了|已提供)[^,;.\n，。；]{0,40}$/i;
+const NEG_AFTER=/^\s*(?:(?:is|are|was|were)\s+)?(?:not\s+(?:needed|required)|unnecessary|already\s+(?:done|finished|completed|provided|supplied)|done|finished|completed|不需要|不要|无需|不用|已完成|已经完成|做完了)/i;
 function ruleMatches(re,text){
   // True only if some keyword hit is NOT in a negated context.
   const flags=re.flags.includes("g")?re.flags:re.flags+"g";
@@ -363,7 +367,7 @@ function schedule(p){
   const finalOver=Math.max(0,finalStep.est-perDay); // final day obeys the same cap
   const overloaded=bodyShortfall>0||finalOver>0;
   // Pack body steps forward, respecting per-day capacity.
-  let dayIdx=0,usedToday=0;
+  let dayIdx=0;
   const dayLoads={};
   const place=(s,idx)=>{
     let remaining=s.est,firstDay=idx;
@@ -381,7 +385,7 @@ function schedule(p){
     const r=place(s,dayIdx);
     s.date=iso(addDays(start,Math.min(r.first,totalDays-1)));
     s.spanDays=r.last-r.first+1;
-    s.overflow=r.last>=totalDays-1&&bodyDays>0?r.last>bodyDays-1:r.last>0;
+    s.overflow=bodyDays>0?r.last>bodyDays-1:true; // bodyDays===0: any body step spills into the reserved final day
     dayIdx=r.first; // next step may share the day if capacity remains
     // advance pointer to first day with free capacity at/after r.first
     while((dayLoads[dayIdx]||0)>=perDay)dayIdx++;
@@ -418,10 +422,21 @@ function planProject(p){
 
 /* ---------- State with validation & migration ---------- */
 const KEY="studio-sprint-v2",OLD_KEY="studio-sprint-v1";
+const VALID_TYPES=new Set(["packaging","branding","poster","presentation","general"]); // matches the brief-type <select> values
+function validStep(s){
+  return !!s&&typeof s==="object"&&typeof s.title==="string"&&s.title.trim().length>0
+    &&Number.isFinite(s.est)&&s.est>0&&typeof s.done==="boolean"
+    &&/^\d{4}-\d{2}-\d{2}$/.test(s.date||"");
+}
 function validProject(p){
-  return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.title==="string"
-    &&/^\d{4}-\d{2}-\d{2}$/.test(p.due||"")&&Array.isArray(p.steps)
-    &&p.steps.every(s=>s&&typeof s.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||""));
+  if(!p||typeof p!=="object")return false;
+  if(typeof p.id!=="string"||!p.id)return false;
+  if(typeof p.title!=="string"||!p.title.trim())return false;
+  if(typeof p.due!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(p.due))return false;
+  if(!Number.isFinite(p.hours)||p.hours<=0)return false;
+  if(p.type&&!VALID_TYPES.has(p.type))return false;
+  if(!Array.isArray(p.steps)||!p.steps.every(validStep))return false;
+  return true;
 }
 function seed(){
   const t=today0();
@@ -438,17 +453,22 @@ function seed(){
 }
 let state=null;
 try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){state=null}
-if(!state||state.version!==2||!Array.isArray(state.projects)){
+// Cold start / corrupt / old schema: rebuild state, but do NOT save yet —
+// save() reads `projects`, which is only initialised below (TDZ ReferenceError
+// on first visit if called here). Flag it and save after initialisation.
+const needsSave=!state||state.version!==2||!Array.isArray(state.projects);
+if(needsSave){
   let migrated=[];
   try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(Array.isArray(old))migrated=old.filter(validProject)}catch(e){}
   state={version:2,projects:migrated,critique:CRITIQUE.map(()=>false)};
   if(!state.projects.length)state.projects=seed();
-  save();
 }
-state.projects=state.projects.filter(validProject);
+state.projects=state.projects.filter(validProject)
+  .map(p=>p.load&&typeof p.load==="object"?p:planProject(p)); // migrated projects may lack load
 if(!Array.isArray(state.critique)||state.critique.length!==CRITIQUE.length)state.critique=CRITIQUE.map(()=>false);
 let projects=state.projects;
 function save(){state.projects=projects;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+if(needsSave)save();
 let filter="all",query="",editingId=null;
 
 function daysLeft(p){return Math.round((parseDate(p.due)-today0())/DAY)}
@@ -481,7 +501,16 @@ function render(){
     if(confirm(`Delete “${p.title}”?`)){projects=projects.filter(x=>x.id!==p.id);save();render();toast("Brief deleted.")}
   }));
   document.querySelectorAll("[data-edit]").forEach(el=>el.addEventListener("click",()=>startEdit(el.dataset.edit)));
-  document.querySelectorAll("[data-print]").forEach(el=>el.addEventListener("click",()=>window.print()));
+  document.querySelectorAll("[data-print]").forEach(el=>el.addEventListener("click",()=>printProject(el.closest(".project"))));
+}
+function printProject(cardEl){
+  if(!cardEl){window.print();return}
+  document.body.classList.add("printing-single");
+  cardEl.classList.add("is-print-target");
+  const cleanup=()=>{document.body.classList.remove("printing-single");
+    cardEl.classList.remove("is-print-target");window.removeEventListener("afterprint",cleanup)};
+  window.addEventListener("afterprint",cleanup);
+  window.print();
 }
 function loadBox(p){
   const L=p.load;if(!L)return"";
@@ -539,7 +568,13 @@ function startEdit(id){
   const p=projects.find(x=>x.id===id);if(!p)return;
   editingId=id;
   $("#title").value=p.title;$("#course").value=p.course||"";$("#type").value=p.type;
-  $("#due").value=p.due;$("#hours").value=String(p.hours);$("#level").value=p.level||"mid";
+  $("#due").value=p.due;
+  const hoursSel=$("#hours"),hoursVal=String(p.hours);
+  if(![...hoursSel.options].some(o=>o.value===hoursVal)){
+    const opt=document.createElement("option");opt.value=hoursVal;
+    opt.textContent=`${hoursVal} hrs/day (custom)`;hoursSel.appendChild(opt);
+  }
+  hoursSel.value=hoursVal;$("#level").value=p.level||"mid";
   $("#deliverables").value=p.deliverables||"";$("#notes").value=p.notes||"";
   $("#addTitle").textContent="Edit brief";
   $("#submitBtn").textContent="Rebuild plan with new settings →";
@@ -597,17 +632,22 @@ $("#copyBtn").addEventListener("click",async()=>{
 });
 
 /* Focus timer */
-let remain=25*60,timerId=null;
+let remain=25*60,timerId=null,endAt=0;
 const showTimer=()=>{$("#timer").textContent=`${String(Math.floor(remain/60)).padStart(2,"0")}:${String(remain%60).padStart(2,"0")}`};
 document.querySelectorAll("[data-min]").forEach(b=>b.addEventListener("click",()=>{
   clearInterval(timerId);timerId=null;remain=+b.dataset.min*60;$("#timerBtn").textContent="Start";showTimer();
 }));
 $("#timerBtn").addEventListener("click",()=>{
-  if(timerId){clearInterval(timerId);timerId=null;$("#timerBtn").textContent="Resume";return}
+  if(timerId){ // pause: freeze the exact remaining time from the wall clock
+    remain=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    clearInterval(timerId);timerId=null;$("#timerBtn").textContent="Resume";showTimer();return;
+  }
   $("#timerBtn").textContent="Pause";
-  timerId=setInterval(()=>{remain--;showTimer();
+  endAt=Date.now()+remain*1000; // absolute end time: background-tab throttling can't drift it
+  timerId=setInterval(()=>{
+    remain=Math.max(0,Math.ceil((endAt-Date.now())/1000));showTimer();
     if(remain<=0){clearInterval(timerId);timerId=null;$("#timerBtn").textContent="Start";toast("⏰ Sprint done. Stretch, water, look at something far away.");}
-  },1000);
+  },250);
 });
 showTimer();render();
 </script>

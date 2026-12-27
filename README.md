@@ -51,6 +51,14 @@ Single-file vanilla HTML/CSS/JavaScript (`index.html`). No frameworks, no extern
 5. **Overload maths** — `shortfall = max(0, body work − days before deadline × hours/day) + max(0, final-step hours − hours/day)`. When positive, the UI shows the shortfall and computes fixes (extra hours/day that satisfy both body and final day, optional steps to cut with hours saved, days to extend). Overflow steps are pinned to the deadline and marked, never hidden or scheduled past it. Example: based on the estimated task durations, a packaging brief squeezed to 3 days out at 2.5 h/day is approximately 19 hours over capacity — an estimate from the step templates, not a measured user result.
 6. **Confidence support** — “Nervous” inserts an extra sketch round (optional) and a tutor-question step, both counted in the schedule like everything else.
 
+### Edge Cases & Self-Checks
+
+- **Cold start** — first visit with empty `localStorage` seeds the three labelled sample briefs and renders fully (state is initialised before the first save, so no temporal-dead-zone crash). Corrupt JSON or an old schema version falls back to seed/migrated data instead of a blank page.
+- **Deadline = today (`totalDays = 1`)** — the final day is reserved for final files/critique prep, so with zero body days every body step is flagged as spilling past capacity, and the card reports Overloaded rather than pretending it fits.
+- **Dirty-data guard** — stored projects are strictly validated on load (id/title, `YYYY-MM-DD` due date, positive finite `hours`, known brief `type`, and per-step title / positive finite `est` / boolean `done` / date). Invalid records are dropped before scheduling, so `NaN` never reaches the capacity maths or progress bars. Migrated projects missing their capacity summary get it recomputed on load.
+- **Rule-matching false positives** — keyword rules use word boundaries (`faux` / `gui` don't trigger the UI/UX step) and skip negated or already-done mentions (“no CMYK”, “already finished the mockup”, “不需要 mockup”).
+- **XSS escaping** — all user-entered text (title, course, deliverables, notes, step text, fix suggestions) is HTML-escaped before rendering; nothing user-typed is injected as markup.
+
 ## AI use disclosure
 
 Per Cosmo Hacks rules, AI assistance is disclosed here and in the Devpost submission:
