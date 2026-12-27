@@ -85,6 +85,7 @@ li.done .stitle{text-decoration:line-through;color:var(--muted)}
 .sdate em{display:block;font-style:normal;color:var(--accent)}
 .pactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .small{font-size:13px;padding:8px 13px}
+.is-confirming{background:#b42318!important;color:#fff!important;border-color:#b42318!important}
 .empty{text-align:center;padding:54px 20px;color:var(--muted)}
 .empty b{color:var(--ink);font-size:20px;display:block;margin-bottom:6px}
 .critique{margin-top:22px}
@@ -222,6 +223,7 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmt=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hrs=h=>Number.isInteger(h)?`${h}h`:`${(+h).toFixed(1)}h`;
+const makeStepId=()=>(typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"st_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
 
 /* Step template: [title, tip, estimatedHours, priority]
    priority: 1 = core (never cut), 2 = normal, 3 = optional (first to cut when overloaded) */
@@ -278,18 +280,18 @@ const WORKFLOWS={
    ("don't need mockup photography", "no CMYK", "不需要 mockup") do not trigger,
    and duplicate steps are de-duplicated by title. */
 const BRIEF_RULES=[
- {re:/\ba[0-5]\b|poster|print|printed|printing/i,step:["Print-spec check: size, bleed, readability","Confirm trim size, 3mm bleed, safe margins; check type is readable from the intended viewing distance. Print a test strip if unsure.",1,1]},
- {re:/cmyk|pantone|spot colou?r/i,step:["CMYK / spot-colour proof","Convert a copy to CMYK, check rich blacks and skin/brand colours for muddy shifts before exporting.",0.5,1]},
- {re:/dieline|die-line|box|packag|carton|sleeve|label/i,step:["Dieline & mockup check","Verify fold lines, glue tabs and barcode placement on the dieline; fold one physical mockup and photograph it.",1.5,1]},
- {re:/mockup|mock-up|prototype|model/i,step:["Mockup photography","Shoot clean mockup photos in daylight: front, angle, in-context. These carry your critique board.",1,2]},
- {re:/logo|identity|branding|\bvi\b|guideline|brand book/i,step:["Logo variants & VI sheet","Export primary / stacked / icon-only / mono variants; one guideline sheet with clear space and minimum size.",1.5,1]},
- {re:/social|instagram|xiaohongshu|rednote|templates?/i,step:["Social templates set","Build the template set at platform sizes; test with real text lengths, not lorem ipsum.",2,2]},
- {re:/menu|signage|wayfinding|sign\b/i,step:["Legibility & hierarchy pass","Check reading distance, contrast ratios and alignment grid on menu/signage pieces.",1,2]},
- {re:/pdf|upload|submit|portal|hand.?in/i,step:["Submission-file check","Export exactly as specified (format, size limit, file naming), open the exported file once to verify, keep a backup copy.",0.5,1]},
- {re:/video|animation|motion|reel/i,step:["Motion export check","Export a test render early: resolution, frame rate, audio levels, captions burned or sidecar as required.",1.5,2]},
- {re:/photo|photography|shoot/i,step:["Photo shoot & selection","Shoot more than you need, select ruthlessly, colour-correct the final set only.",2,2]},
+ {re:/\ba[0-5]\b|\b(?:posters?|prints?|printed|printing)\b/i,step:["Print-spec check: size, bleed, readability","Confirm trim size, 3mm bleed, safe margins; check type is readable from the intended viewing distance. Print a test strip if unsure.",1,1]},
+ {re:/\b(?:cmyk|pantone|spot colou?rs?)\b/i,step:["CMYK / spot-colour proof","Convert a copy to CMYK, check rich blacks and skin/brand colours for muddy shifts before exporting.",0.5,1]},
+ {re:/\b(?:dielines?|die-lines?|box(?:es)?|packag(?:e|es|ing)|cartons?|sleeves?|labels?)\b/i,step:["Dieline & mockup check","Verify fold lines, glue tabs and barcode placement on the dieline; fold one physical mockup and photograph it.",1.5,1]},
+ {re:/\b(?:mockups?|mock-ups?|prototypes?|models?)\b/i,step:["Mockup photography","Shoot clean mockup photos in daylight: front, angle, in-context. These carry your critique board.",1,2]},
+ {re:/\b(?:logos?|identity|branding|vi|guidelines?|brand books?)\b/i,step:["Logo variants & VI sheet","Export primary / stacked / icon-only / mono variants; one guideline sheet with clear space and minimum size.",1.5,1]},
+ {re:/\b(?:social|instagram|xiaohongshu|rednote|templates?)\b/i,step:["Social templates set","Build the template set at platform sizes; test with real text lengths, not lorem ipsum.",2,2]},
+ {re:/\b(?:menus?|signage|wayfinding|signs?)\b/i,step:["Legibility & hierarchy pass","Check reading distance, contrast ratios and alignment grid on menu/signage pieces.",1,2]},
+ {re:/\b(?:pdfs?|uploads?|uploaded|uploading|submits?|submitted|submitting|submission|portals?|hand[-\s]?in)\b/i,step:["Submission-file check","Export exactly as specified (format, size limit, file naming), open the exported file once to verify, keep a backup copy.",0.5,1]},
+ {re:/\b(?:videos?|animations?|motion|reels?)\b/i,step:["Motion export check","Export a test render early: resolution, frame rate, audio levels, captions burned or sidecar as required.",1.5,2]},
+ {re:/\b(?:photos?|photographs?|photography|shoots?|shooting)\b/i,step:["Photo shoot & selection","Shoot more than you need, select ruthlessly, colour-correct the final set only.",2,2]},
  {re:/\b(app|ui|ux|website|web|interface|prototype)\b/i,step:["Interactive prototype pass","Link the key screens, test the main flow on a real phone, fix dead ends.",2,2]},
- {re:/essay|report|writing|words|论文|报告/i,step:["Writing & references pass","Draft, then a separate pass for citations, captions and word count.",2,1]},
+ {re:/\b(?:essays?|reports?|writing|words?)\b|论文|报告/i,step:["Writing & references pass","Draft, then a separate pass for citations, captions and word count.",2,1]},
 ];
 const NEG_BEFORE=/(?:\b(?:don'?t|do not|doesn'?t|didn'?t|no|not|without|never|skip|exclude|excluded|omit|unnecessary|isn'?t|aren'?t|already\s+(?:did|done|finished|completed|made|have|got)|finished|completed|provided|supplied)\b|不需要|不要|无需|没有|不用|免|已完成|已经完成|已做完|做完了|已提供)[^,;.\n，。；]{0,40}$/i;
 const NEG_AFTER=/^\s*(?:(?:is|are|was|were)\s+)?(?:not\s+(?:needed|required)|unnecessary|already\s+(?:done|finished|completed|provided|supplied)|done|finished|completed|不需要|不要|无需|不用|已完成|已经完成|做完了)/i;
@@ -413,8 +415,8 @@ function schedule(p){
 }
 function planProject(p){
   const r=schedule(p);
-  const prevDone=new Map((p.steps||[]).map(s=>[s.title,s.done]));
-  p.steps=r.steps.map(s=>({...s,done:!!prevDone.get(s.title)}));
+  const prev=new Map((p.steps||[]).map(s=>[s.title,s]));
+  p.steps=r.steps.map(s=>({...s,id:(prev.get(s.title)&&typeof prev.get(s.title).id==="string"&&prev.get(s.title).id)||s.id||makeStepId(),done:!!(prev.get(s.title)&&prev.get(s.title).done)}));
   p.load={totalHours:r.totalHours,capacity:r.capacity,totalDays:r.totalDays,perDay:r.perDay,
     overloaded:r.overloaded,shortfall:r.shortfall,finalOver:r.finalOver,fixes:r.fixes};
   return p;
@@ -423,16 +425,21 @@ function planProject(p){
 /* ---------- State with validation & migration ---------- */
 const KEY="studio-sprint-v2",OLD_KEY="studio-sprint-v1";
 const VALID_TYPES=new Set(["packaging","branding","poster","presentation","general"]); // matches the brief-type <select> values
+function validDateStr(v){
+  if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  const[y,m,d]=v.split("-").map(Number),dt=new Date(y,m-1,d);
+  return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d;
+}
 function validStep(s){
   return !!s&&typeof s==="object"&&typeof s.title==="string"&&s.title.trim().length>0
     &&Number.isFinite(s.est)&&s.est>0&&typeof s.done==="boolean"
-    &&/^\d{4}-\d{2}-\d{2}$/.test(s.date||"");
+    &&validDateStr(s.date);
 }
 function validProject(p){
   if(!p||typeof p!=="object")return false;
   if(typeof p.id!=="string"||!p.id)return false;
   if(typeof p.title!=="string"||!p.title.trim())return false;
-  if(typeof p.due!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(p.due))return false;
+  if(!validDateStr(p.due))return false;
   if(!Number.isFinite(p.hours)||p.hours<=0)return false;
   if(p.type&&!VALID_TYPES.has(p.type))return false;
   if(!Array.isArray(p.steps)||!p.steps.every(validStep))return false;
@@ -464,12 +471,15 @@ if(needsSave){
   if(!state.projects.length)state.projects=seed();
 }
 state.projects=state.projects.filter(validProject)
-  .map(p=>p.load&&typeof p.load==="object"?p:planProject(p)); // migrated projects may lack load
+  .map(p=>{p.steps.forEach(st=>{if(typeof st.id!=="string"||!st.id)st.id=makeStepId()});
+    return p.load&&typeof p.load==="object"?p:planProject(p)}); // migrated projects may lack load / step ids
 if(!Array.isArray(state.critique)||state.critique.length!==CRITIQUE.length)state.critique=CRITIQUE.map(()=>false);
 let projects=state.projects;
 function save(){state.projects=projects;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 if(needsSave)save();
 let filter="all",query="",editingId=null;
+let pendingDeleteId=null,pendingDeleteTimer=null,pendingResetTimer=null;
+function clearPendingDelete(){if(pendingDeleteTimer)clearTimeout(pendingDeleteTimer);pendingDeleteTimer=null;pendingDeleteId=null}
 
 function daysLeft(p){return Math.round((parseDate(p.due)-today0())/DAY)}
 function progress(p){return p.steps.length?Math.round(p.steps.filter(s=>s.done).length/p.steps.length*100):0}
@@ -492,13 +502,20 @@ function render(){
   $("#projects").innerHTML=list.length?list.map(card).join(""):
     `<div class="panel empty"><b>Nothing here yet</b>Add a brief on the left and we'll turn panic into a plan.</div>`;
   document.querySelectorAll("[data-toggle]").forEach(el=>el.addEventListener("click",()=>{
-    const [pid,idx]=el.dataset.toggle.split(":");const p=projects.find(x=>x.id===pid);
-    p.steps[+idx].done=!p.steps[+idx].done;save();render();
+    const [pid,stepId]=el.dataset.toggle.split(":");const p=projects.find(x=>x.id===pid);
+    const step=p&&p.steps.find(x=>x.id===stepId);if(!step)return;
+    step.done=!step.done;save();render();
     if(progress(p)===100)toast("🎉 Brief complete — critique, here you come!");
   }));
   document.querySelectorAll("[data-del]").forEach(el=>el.addEventListener("click",()=>{
-    const p=projects.find(x=>x.id===el.dataset.del);
-    if(confirm(`Delete “${p.title}”?`)){projects=projects.filter(x=>x.id!==p.id);save();render();toast("Brief deleted.")}
+    const p=projects.find(x=>x.id===el.dataset.del);if(!p)return;
+    if(pendingDeleteId===p.id){
+      clearPendingDelete();
+      projects=projects.filter(x=>x.id!==p.id);save();render();toast("Brief deleted.");return;
+    }
+    clearPendingDelete();pendingDeleteId=p.id;
+    el.textContent="Confirm delete?";el.classList.add("is-confirming");
+    pendingDeleteTimer=setTimeout(()=>{pendingDeleteTimer=null;pendingDeleteId=null;render()},3000);
   }));
   document.querySelectorAll("[data-edit]").forEach(el=>el.addEventListener("click",()=>startEdit(el.dataset.edit)));
   document.querySelectorAll("[data-print]").forEach(el=>el.addEventListener("click",()=>printProject(el.closest(".project"))));
@@ -538,9 +555,9 @@ function card(p){
     ${loadBox(p)}
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="pct">${pct}% · ${p.steps.filter(s=>s.done).length}/${p.steps.length} steps done</div>
-    <ul class="steps">${p.steps.map((s,i)=>`
+    <ul class="steps">${p.steps.map(s=>`
       <li class="${s.done?"done":""} ${!s.done&&s.date<=t?"today":""}">
-        <button class="check" data-toggle="${p.id}:${i}" aria-label="Toggle step">${s.done?"✓":""}</button>
+        <button class="check" data-toggle="${p.id}:${s.id}" aria-label="Toggle step">${s.done?"✓":""}</button>
         <div><div class="stitle">${esc(s.title)} ${s.fromBrief?`<span class="badge brief">from your brief</span>`:""}${s.priority===3?` <span class="badge sample">optional</span>`:""}</div>
         <div class="snote">${esc(s.note)}</div>
         <div class="dayload">≈ ${hrs(s.est)}${s.spanDays>1?` · spans ${s.spanDays} days at ${hrs(p.hours)}/day`:""}${s.reserved?" · final-day reserve":""}${s.overflow?" · ⚠ spills past capacity":""}</div></div>
@@ -549,7 +566,7 @@ function card(p){
     <div class="pactions">
       <button class="btn ghost small" data-edit="${p.id}" type="button">Edit brief</button>
       <button class="btn ghost small" data-print="${p.id}" type="button">Print plan</button>
-      <button class="btn ghost small" data-del="${p.id}" type="button">Delete brief</button>
+      <button class="btn ghost small${pendingDeleteId===p.id?" is-confirming":""}" data-del="${p.id}" type="button">${pendingDeleteId===p.id?"Confirm delete?":"Delete brief"}</button>
     </div>
   </article>`;
 }
@@ -619,7 +636,17 @@ $("#filters").addEventListener("click",e=>{
   filter=b.dataset.f;document.querySelectorAll(".fbtn").forEach(x=>x.classList.toggle("on",x===b));render();
 });
 $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
-$("#resetBtn").addEventListener("click",()=>{if(confirm("Reset to the sample briefs?")){projects=seed();state.critique=CRITIQUE.map(()=>false);save();render();renderCritique();toast("Samples restored.")}});
+$("#resetBtn").addEventListener("click",()=>{
+  const btn=$("#resetBtn");
+  if(btn.dataset.confirming==="1"){
+    if(pendingResetTimer)clearTimeout(pendingResetTimer);pendingResetTimer=null;
+    btn.dataset.confirming="0";btn.textContent="Reset demo";btn.classList.remove("is-confirming");
+    clearPendingDelete();
+    projects=seed();state.critique=CRITIQUE.map(()=>false);save();render();renderCritique();toast("Samples restored.");return;
+  }
+  btn.dataset.confirming="1";btn.textContent="Confirm reset?";btn.classList.add("is-confirming");
+  pendingResetTimer=setTimeout(()=>{pendingResetTimer=null;btn.dataset.confirming="0";btn.textContent="Reset demo";btn.classList.remove("is-confirming")},3000);
+});
 $("#copyBtn").addEventListener("click",async()=>{
   const lines=["My Studio Sprint plan",""];
   projects.slice().sort((a,b)=>a.due.localeCompare(b.due)).forEach(p=>{
