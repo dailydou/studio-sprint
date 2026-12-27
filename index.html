@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Sprint — Turn big studio briefs into daily steps</title>
+<meta name="description" content="A deadline planner built for design students: break packaging, branding and poster briefs into small daily steps and walk into critique ready.">
+<style>
+:root{
+  --ink:#171512; --paper:#f6f1e7; --card:#fffdf8; --line:#e5dcc9;
+  --accent:#ff5c28; --accent2:#1f6f5b; --gold:#e9a13b; --muted:#7a7263;
+  --radius:18px; --shadow:0 18px 40px rgba(23,21,18,.10);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 70px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:-.02em;font-size:22px}
+.mark{width:42px;height:42px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:20px;transform:rotate(-4deg)}
+.tag{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-weight:800;cursor:pointer;font-size:14px;transition:.15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(23,21,18,.18)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.orange{background:var(--accent);border-color:var(--accent)}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:26px;margin:34px 0 26px;align-items:stretch}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+.hero-card{background:var(--ink);color:#fff;border-radius:26px;padding:38px;position:relative;overflow:hidden}
+.hero-card:after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:var(--accent);opacity:.9}
+.hero-card:before{content:"";position:absolute;right:70px;bottom:-90px;width:180px;height:180px;border-radius:50%;border:34px solid var(--gold);opacity:.85}
+.hero h1{font-size:clamp(38px,6vw,64px);line-height:.98;letter-spacing:-.035em;margin:10px 0 16px;position:relative;z-index:1}
+.hero p{font-size:17px;line-height:1.55;color:#e8e2d4;max-width:560px;position:relative;z-index:1}
+.eyebrow{font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.stat b{font-size:34px;letter-spacing:-.03em;display:block}
+.stat span{color:var(--muted);font-size:13px;font-weight:700}
+.focus{background:var(--accent2);color:#fff;border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.focus h3{margin:0 0 6px;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+.timer{font-size:52px;font-weight:900;letter-spacing:-.03em;line-height:1;margin:8px 0}
+.focus .row{display:flex;gap:8px;flex-wrap:wrap}
+.chipbtn{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.chipbtn.solid{background:#fff;color:var(--accent2);border-color:#fff}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow)}
+.panel h2{margin:0 0 4px;font-size:21px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px}
+label{display:block;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:15px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:13px;color:var(--muted);line-height:1.5;background:#fbf6ea;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.fbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:13px}
+.fbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{max-width:240px}
+.project{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.phead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.phead h3{margin:0;font-size:21px;letter-spacing:-.02em}
+.meta{color:var(--muted);font-size:13px;font-weight:700;margin-top:4px}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.04em}
+.badge.type{background:#ffe7dc;color:#a63a12}.badge.due{background:#e7f0ec;color:var(--accent2)}
+.badge.hot{background:var(--accent);color:#fff}.badge.done{background:var(--accent2);color:#fff}
+.badge.sample{background:#efe6d2;color:var(--muted)}.badge.brief{background:#e8e2f4;color:#4b3577}
+.loadbox{border-radius:14px;padding:13px 15px;margin-top:14px;font-size:13.5px;line-height:1.55}
+.loadbox.ok{background:#e7f0ec;color:#17483b}.loadbox.over{background:#ffe9df;color:#7c2d0e;border:1.5px solid #ffb894}
+.loadbox b{font-size:14px}.loadbox ul{margin:6px 0 0;padding-left:18px}
+.dayload{font-size:12px;font-weight:900;color:var(--muted)}
+.bar{height:10px;background:#eee5d2;border-radius:99px;overflow:hidden;margin:16px 0 6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--accent));border-radius:99px;transition:width .35s}
+.pct{font-size:13px;color:var(--muted);font-weight:800}
+.steps{list-style:none;margin:14px 0 0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:13px;border:1px solid transparent}
+.steps li:hover{background:#fbf6ea;border-color:var(--line)}
+.steps li.today{background:#fff3ec;border-color:#ffd8c7}
+.check{flex:0 0 auto;width:24px;height:24px;border-radius:8px;border:2px solid var(--ink);background:#fff;cursor:pointer;display:grid;place-items:center;font-weight:900;color:#fff;margin-top:1px}
+li.done .check{background:var(--accent2);border-color:var(--accent2)}
+li.done .stitle{text-decoration:line-through;color:var(--muted)}
+.stitle{font-weight:800;font-size:15px}
+.snote{color:var(--muted);font-size:13px;line-height:1.45}
+.sdate{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:900;color:var(--muted);text-align:right}
+.sdate em{display:block;font-style:normal;color:var(--accent)}
+.pactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.small{font-size:13px;padding:8px 13px}
+.empty{text-align:center;padding:54px 20px;color:var(--muted)}
+.empty b{color:var(--ink);font-size:20px;display:block;margin-bottom:6px}
+.critique{margin-top:22px}
+.critique ul{list-style:none;padding:0;margin:0}
+.critique li{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;font-weight:650}
+.critique li:last-child{border:0}
+footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:34px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:13px 20px;border-radius:999px;font-weight:800;box-shadow:var(--shadow);transition:.3s;z-index:9;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media print{header .btn,.toolbar,.pactions,.focus{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="mark">S</span><span>Studio Sprint</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn ghost" id="resetBtn" type="button">Reset demo</button>
+      <button class="btn orange" id="copyBtn" type="button">Copy weekly plan</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-card">
+      <div class="eyebrow">For design students, by a design student</div>
+      <h1>Big brief.<br>Small steps.<br>No all-nighter.</h1>
+      <p>Studio Sprint turns a scary packaging, branding or poster brief into a calm day-by-day plan — research, sketches, mockups, print files and critique prep, scheduled against the hours you actually have each day — and it warns you honestly when a plan doesn't fit.</p>
+    </div>
+    <div style="display:grid;gap:14px">
+      <div class="stats">
+        <div class="stat"><b id="statProjects">0</b><span>active briefs</span></div>
+        <div class="stat"><b id="statToday">0</b><span>steps due today</span></div>
+        <div class="stat"><b id="statDone">0%</b><span>overall progress</span></div>
+      </div>
+      <div class="focus">
+        <h3>Focus sprint</h3>
+        <div class="timer" id="timer">25:00</div>
+        <div class="row">
+          <button class="chipbtn solid" id="timerBtn" type="button">Start</button>
+          <button class="chipbtn" data-min="15" type="button">15 min</button>
+          <button class="chipbtn" data-min="25" type="button">25 min</button>
+          <button class="chipbtn" data-min="50" type="button">50 min</button>
+        </div>
+        <p style="margin:12px 0 0;font-size:13px;opacity:.9">One step, one sprint. Phone face-down, sketchbook open.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="panel" aria-labelledby="addTitle">
+        <h2 id="addTitle">Add a brief</h2>
+        <p class="sub">Tell us the deadline and your real available hours. We schedule backwards from critique day — and say so when it doesn't fit.</p>
+        <form id="addForm">
+          <label for="title">Project title</label>
+          <input id="title" required maxlength="80" placeholder="e.g. Tea brand packaging redesign">
+          <label for="course">Course</label>
+          <input id="course" maxlength="60" placeholder="e.g. Packaging Design II">
+          <div class="two">
+            <div>
+              <label for="type">Brief type</label>
+              <select id="type">
+                <option value="packaging">Packaging</option>
+                <option value="branding">Branding / identity</option>
+                <option value="poster">Poster / editorial</option>
+                <option value="presentation">Presentation</option>
+                <option value="general">General assignment</option>
+              </select>
+            </div>
+            <div>
+              <label for="due">Deadline</label>
+              <input id="due" type="date" required>
+            </div>
+          </div>
+          <div class="two">
+            <div>
+              <label for="hours">Hours per day</label>
+              <select id="hours"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+            </div>
+            <div>
+              <label for="level">Confidence</label>
+              <select id="level"><option value="low">Nervous</option><option value="mid" selected>Okay</option><option value="high">Confident</option></select>
+            </div>
+          </div>
+          <label for="deliverables">Deliverables &amp; specs from the brief</label>
+          <textarea id="deliverables" rows="3" maxlength="500" placeholder="e.g. A2 poster, CMYK print + PDF upload · box dieline + 3 mockup photos · logo variants + VI guideline sheet"></textarea>
+          <label for="notes">Notes</label>
+          <textarea id="notes" rows="2" maxlength="300" placeholder="Things the tutor emphasised…"></textarea>
+          <button class="btn orange" id="submitBtn" style="width:100%;margin-top:18px" type="submit">Build my day-by-day plan →</button>
+          <button class="btn ghost" id="cancelEditBtn" style="width:100%;margin-top:8px;display:none" type="button">Cancel editing</button>
+        </form>
+        <div class="hint"><b>How it works:</b> every step has an estimated duration. The scheduler packs steps into your available hours per day, reserves the final day for critique prep and file checks, and flags <b>Overloaded</b> with concrete fixes when the maths doesn't fit. Paste your deliverables below — the brief itself adds matching steps (A2 poster → bleed &amp; readability checks, packaging → dieline &amp; CMYK checks).</div>
+      </section>
+
+      <section class="panel critique">
+        <h2>Critique-day checklist</h2>
+        <p class="sub">The five things tutors actually ask about.</p>
+        <ul id="critiqueList"></ul>
+      </section>
+    </div>
+
+    <main>
+      <div class="toolbar">
+        <div class="filters" id="filters">
+          <button class="fbtn on" data-f="all" type="button">All briefs</button>
+          <button class="fbtn" data-f="active" type="button">In progress</button>
+          <button class="fbtn" data-f="today" type="button">Due today</button>
+          <button class="fbtn" data-f="done" type="button">Finished</button>
+        </div>
+        <input class="search" id="search" type="search" placeholder="Search briefs…" aria-label="Search briefs">
+      </div>
+      <div id="projects"></div>
+    </main>
+  </div>
+
+  <footer>
+    Studio Sprint · Built for Cosmo Hacks 2026 (College division) · Theme: Tech for Student &amp; Community Life<br>
+    Your data never leaves this browser — plans are saved in local storage only.
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DAY=86400000;
+/* Local-date helpers (no UTC drift): dates are YYYY-MM-DD in the user's timezone. */
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseDate=s=>{const[a,b,c]=String(s).split("-").map(Number);return new Date(a,(b||1)-1,c||1)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hrs=h=>h%1===0?`${h}h`:`${h}h`;
+
+/* Step template: [title, tip, estimatedHours, priority]
+   priority: 1 = core (never cut), 2 = normal, 3 = optional (first to cut when overloaded) */
+const WORKFLOWS={
+ packaging:[
+  ["Research the shelf","Photograph 10 competitors. Note what shouts, what whispers, and the gap your brand can own.",2,1],
+  ["Define the concept","One sentence: who is it for, what changes for them? Pin it above your desk.",1,1],
+  ["Sketch 20 thumbnails","Paper first, ugly is fine. Quantity beats quality at this stage.",2,1],
+  ["Pick 3 directions","Test each at arm's length and thumbnail size. Kill your favourite if it fails.",1,2],
+  ["Build the dieline","Structure, folds, bleed and safe zones before any pretty pixels.",3,1],
+  ["Design the front face","Hierarchy first: brand, product, one reason to care.",3,1],
+  ["Sides, back & legal copy","Barcode, weight, ingredients — the boring parts tutors check.",2,2],
+  ["Print a paper mockup","Real size, real folds. Photograph it next to competitors.",2,1],
+  ["Refine & colour-proof","Check contrast, overprint and how colours survive cheap paper.",2,2],
+  ["Final files & presentation","CMYK PDF, fonts outlined, plus 3 clean mockup photos for critique.",2,1]],
+ branding:[
+  ["Research & audience","Who are they, where do they meet this brand, what do they already trust?",2,1],
+  ["Strategy on one page","Positioning, personality, three words the brand must feel like.",1.5,1],
+  ["Sketch 30 logo marks","Words, symbols, monograms. No computer until page two.",2.5,1],
+  ["Shortlist & test small","Favicon size, one colour, upside down. Survivors only.",1,2],
+  ["Build the system","Type, colour, spacing rules — a logo is not a brand.",3,1],
+  ["Apply to 3 touchpoints","Business card, social avatar, signage or packaging.",3,1],
+  ["Guidelines mini-sheet","Clear space, minimum size, do / don't examples.",2,2],
+  ["Refine with fresh eyes","Print everything, pin it up, walk away, come back tomorrow.",1.5,3],
+  ["Final files & presentation","Vector masters, exports, and a story arc for critique.",2,1]],
+ poster:[
+  ["Read the brief twice","Audience, message, where it hangs, how far away people stand.",0.5,1],
+  ["Collect references","10 posters that solve a similar problem. Steal structure, not style.",1,2],
+  ["Sketch 15 layouts","Big type, big image, big empty space — try all three.",2,1],
+  ["Type hierarchy test","Squint test: can you read the point in 3 seconds?",1,1],
+  ["Build the chosen layout","Grid first, then image, then the small print.",3,1],
+  ["Print at 50% and pin up","Screen lies about scale and contrast. Paper doesn't.",1,1],
+  ["Refine spacing & colour","Optical alignment beats mathematical alignment.",1.5,2],
+  ["Final files & presentation","Print-ready PDF with bleed, plus a photo of it on a wall.",1,1]],
+ presentation:[
+  ["One-sentence story","If the audience remembers one thing, what is it?",0.5,1],
+  ["Outline 5 beats","Problem, insight, idea, proof, ask. Nothing else.",1,1],
+  ["Sketch slides on paper","One idea per slide, draw the picture before writing words.",1.5,2],
+  ["Build the deck","Big type, few words, your process photos do the talking.",3,1],
+  ["Rehearse out loud","Time it. Cut 20%. Rehearse again standing up.",1.5,1],
+  ["Backup everything","PDF export, USB stick, cloud link. Murphy attends critiques.",0.5,2]],
+ general:[
+  ["Understand the task","Rewrite the brief in your own words. List every deliverable.",1,1],
+  ["Gather materials","Sources, references, data — collect before you create.",2,2],
+  ["First rough draft","Done beats perfect. Get something reviewable down.",3,1],
+  ["Review against criteria","Mark yourself like a tutor would. Fix the biggest gap first.",1.5,1],
+  ["Polish & proofread","Names, numbers, captions, file names. Details signal care.",1.5,2],
+  ["Submit early","Upload a day ahead if you can. Future you says thanks.",0.5,2]]
+};
+
+/* Rule engine: keywords in the deliverables text add matching production steps.
+   Inserted just before the final step so they land late in the workflow. */
+const BRIEF_RULES=[
+ {re:/\ba[0-5]\b|poster|print|printed|printing/i,step:["Print-spec check: size, bleed, readability","Confirm trim size, 3mm bleed, safe margins; check type is readable from the intended viewing distance. Print a test strip if unsure.",1,1]},
+ {re:/cmyk|pantone|spot colou?r/i,step:["CMYK / spot-colour proof","Convert a copy to CMYK, check rich blacks and skin/brand colours for muddy shifts before exporting.",0.5,1]},
+ {re:/dieline|die-line|box|packag|carton|sleeve|label/i,step:["Dieline & mockup check","Verify fold lines, glue tabs and barcode placement on the dieline; fold one physical mockup and photograph it.",1.5,1]},
+ {re:/mockup|mock-up|prototype|model/i,step:["Mockup photography","Shoot clean mockup photos in daylight: front, angle, in-context. These carry your critique board.",1,2]},
+ {re:/logo|identity|branding|\bvi\b|guideline|brand book/i,step:["Logo variants & VI sheet","Export primary / stacked / icon-only / mono variants; one guideline sheet with clear space and minimum size.",1.5,1]},
+ {re:/social|instagram|xiaohongshu|rednote|templates?/i,step:["Social templates set","Build the template set at platform sizes; test with real text lengths, not lorem ipsum.",2,2]},
+ {re:/menu|signage|wayfinding|sign\b/i,step:["Legibility & hierarchy pass","Check reading distance, contrast ratios and alignment grid on menu/signage pieces.",1,2]},
+ {re:/pdf|upload|submit|portal|hand.?in/i,step:["Submission-file check","Export exactly as specified (format, size limit, file naming), open the exported file once to verify, keep a backup copy.",0.5,1]},
+ {re:/video|animation|motion|reel/i,step:["Motion export check","Export a test render early: resolution, frame rate, audio levels, captions burned or sidecar as required.",1.5,2]},
+ {re:/photo|photography|shoot/i,step:["Photo shoot & selection","Shoot more than you need, select ruthlessly, colour-correct the final set only.",2,2]},
+ {re:/\bapp\b|ui\b|ux\b|website|web\b|interface|prototype/i,step:["Interactive prototype pass","Link the key screens, test the main flow on a real phone, fix dead ends.",2,2]},
+ {re:/essay|report|writing|words|论文|报告/i,step:["Writing & references pass","Draft, then a separate pass for citations, captions and word count.",2,1]},
+];
+function briefSteps(deliverables){
+  const text=String(deliverables||"");
+  const seen=new Set(),out=[];
+  for(const r of BRIEF_RULES){
+    if(r.re.test(text)&&!seen.has(r.step[0])){seen.add(r.step[0]);out.push({title:r.step[0],note:r.step[1],est:r.step[2],priority:r.step[3],fromBrief:true})}
+  }
+  return out;
+}
+
+const CRITIQUE=[
+ "Can I explain my concept in one sentence?",
+ "Did I print / mock it up at real size?",
+ "What will the tutor criticise first — and my answer?",
+ "Are final files exported, named and backed up?",
+ "One thing I learned that I'll say out loud."];
+
+/* ---------- Scheduler ----------
+   Inputs: workflow steps (with estimated hours + priority), deliverables text,
+   deadline, hours/day, confidence.
+   Rules:
+   - Steps keep workflow order (dependencies), packed forward day by day.
+   - Each day's load never exceeds hours/day (a step longer than one day spans
+     multiple days and is labelled as such).
+   - The final day is reserved: only the last step (final files / critique prep)
+     plus a buffer may land there; earlier steps are packed before it.
+   - If total work > available capacity, the plan is flagged Overloaded with the
+     shortfall and concrete fixes (add hours/day, cut optional steps, extend).
+     Overflow steps are pinned to the deadline and marked, never hidden. */
+function buildSteps(p){
+  let flow=(WORKFLOWS[p.type]||WORKFLOWS.general).map(([title,note,est,priority])=>({title,note,est,priority}));
+  if(p.level==="low"){
+    flow.splice(2,0,{title:"Extra sketch round",note:"Nervous is normal. More thumbnails now = fewer tears later.",est:1.5,priority:3});
+    flow.splice(flow.length-1,0,{title:"Ask the tutor one question",note:"Bring two options and ask which direction has legs. Tutors love this.",est:0.5,priority:2});
+  }
+  const extra=briefSteps(p.deliverables);
+  if(extra.length)flow.splice(flow.length-1,0,...extra);
+  return flow;
+}
+function schedule(p){
+  const steps=buildSteps(p);
+  const start=today0(),due=parseDate(p.due);
+  const totalDays=Math.max(1,Math.round((due-start)/DAY)+1); // today..deadline inclusive
+  const perDay=Math.max(0.5,+p.hours||2);
+  const finalStep=steps[steps.length-1];
+  const bodySteps=steps.slice(0,-1);
+  const bodyHours=bodySteps.reduce((a,s)=>a+s.est,0);
+  const totalHours=steps.reduce((a,s)=>a+s.est,0);
+  // Reserve final day for final step + buffer; body gets the days before it.
+  const bodyDays=Math.max(0,totalDays-1);
+  const bodyCapacity=bodyDays*perDay;
+  const capacity=totalDays*perDay;
+  const overloaded=bodyHours>bodyCapacity||finalStep.est>perDay&&totalDays===1;
+  // Pack body steps forward, respecting per-day capacity.
+  let dayIdx=0,usedToday=0;
+  const dayLoads={};
+  const place=(s,idx)=>{
+    let remaining=s.est,firstDay=idx;
+    while(remaining>0){
+      const cap=perDay-(dayLoads[idx]||0);
+      if(cap<=0){idx++;continue}
+      const take=Math.min(cap,remaining);
+      dayLoads[idx]=(dayLoads[idx]||0)+take;
+      remaining-=take;
+      if(remaining>0)idx++;
+    }
+    return {first:firstDay,last:idx};
+  };
+  bodySteps.forEach(s=>{
+    const r=place(s,dayIdx);
+    s.date=iso(addDays(start,Math.min(r.first,totalDays-1)));
+    s.spanDays=r.last-r.first+1;
+    s.overflow=r.last>=totalDays-1&&bodyDays>0?r.last>bodyDays-1:r.last>0;
+    dayIdx=r.first; // next step may share the day if capacity remains
+    // advance pointer to first day with free capacity at/after r.first
+    while((dayLoads[dayIdx]||0)>=perDay)dayIdx++;
+  });
+  finalStep.date=p.due;
+  finalStep.spanDays=1;
+  finalStep.overflow=false;
+  finalStep.reserved=true;
+  const shortfall=Math.max(0,Math.round((bodyHours-bodyCapacity)*10)/10);
+  const optional=steps.filter(s=>s.priority===3);
+  const optionalHours=optional.reduce((a,s)=>a+s.est,0);
+  const fixes=[];
+  if(overloaded){
+    if(bodyDays>0)fixes.push(`Add about ${Math.ceil(shortfall/bodyDays*2)/2}h/day (→ ${perDay+Math.ceil(shortfall/bodyDays*2)/2}h/day) to make it fit.`);
+    if(optional.length)fixes.push(`Cut optional step${optional.length>1?"s":""} (${optional.map(s=>`“${s.title}”`).join(", ")}) to save ${hrs(optionalHours)}.`);
+    fixes.push(`Or move the deadline out by ${Math.max(1,Math.ceil(shortfall/perDay))} day${Math.ceil(shortfall/perDay)>1?"s":""}.`);
+    fixes.push("Core steps are never auto-cut — the plan shows the overload instead of pretending it fits.");
+  }
+  return {steps,totalHours:Math.round(totalHours*10)/10,capacity,bodyHours:Math.round(bodyHours*10)/10,
+    bodyCapacity,totalDays,perDay,overloaded,shortfall,fixes,dayLoads};
+}
+function planProject(p){
+  const r=schedule(p);
+  const prevDone=new Map((p.steps||[]).map(s=>[s.title,s.done]));
+  p.steps=r.steps.map(s=>({...s,done:!!prevDone.get(s.title)}));
+  p.load={totalHours:r.totalHours,capacity:r.capacity,totalDays:r.totalDays,perDay:r.perDay,
+    overloaded:r.overloaded,shortfall:r.shortfall,fixes:r.fixes};
+  return p;
+}
+
+/* ---------- State with validation & migration ---------- */
+const KEY="studio-sprint-v2",OLD_KEY="studio-sprint-v1";
+function validProject(p){
+  return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.title==="string"
+    &&/^\d{4}-\d{2}-\d{2}$/.test(p.due||"")&&Array.isArray(p.steps)
+    &&p.steps.every(s=>s&&typeof s.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||""));
+}
+function seed(){
+  const t=today0();
+  const mk=(title,course,type,dueIn,hours,level,deliverables,doneCount)=>{
+    const p={id:Math.random().toString(36).slice(2,9),title,course,type,
+      due:iso(addDays(t,dueIn)),hours,level,deliverables,notes:"",sample:true,created:iso(t),steps:[]};
+    planProject(p);p.steps.forEach((s,i)=>s.done=i<doneCount);return p;
+  };
+  return [
+    mk("Tea brand packaging redesign","Packaging Design II","packaging",12,2,"mid","Box dieline + 3 mockup photos, CMYK print files",3),
+    mk("Campus coffee shop identity","Brand Identity","branding",14,2,"mid","Logo variants, menu, cup sleeve, Instagram templates, VI guideline sheet",1),
+    mk("Design week poster","Poster & Editorial","poster",5,3,"low","A2 poster, CMYK, PDF upload; hangs in studio corridor, readable from 3 metres",4)
+  ];
+}
+let state=null;
+try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){state=null}
+if(!state||state.version!==2||!Array.isArray(state.projects)){
+  let migrated=[];
+  try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(Array.isArray(old))migrated=old.filter(validProject)}catch(e){}
+  state={version:2,projects:migrated,critique:CRITIQUE.map(()=>false)};
+  if(!state.projects.length)state.projects=seed();
+  save();
+}
+state.projects=state.projects.filter(validProject);
+if(!Array.isArray(state.critique)||state.critique.length!==CRITIQUE.length)state.critique=CRITIQUE.map(()=>false);
+let projects=state.projects;
+function save(){state.projects=projects;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+let filter="all",query="",editingId=null;
+
+function daysLeft(p){return Math.round((parseDate(p.due)-today0())/DAY)}
+function progress(p){return p.steps.length?Math.round(p.steps.filter(s=>s.done).length/p.steps.length*100):0}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+
+function render(){
+  const allSteps=projects.flatMap(p=>p.steps);
+  $("#statProjects").textContent=projects.filter(p=>progress(p)<100).length;
+  $("#statToday").textContent=allSteps.filter(s=>!s.done&&s.date<=iso(today0())).length;
+  $("#statDone").textContent=(allSteps.length?Math.round(allSteps.filter(s=>s.done).length/allSteps.length*100):0)+"%";
+  const list=projects
+    .filter(p=>{
+      if(query&&!(p.title+" "+p.course).toLowerCase().includes(query))return false;
+      if(filter==="active")return progress(p)<100;
+      if(filter==="done")return progress(p)===100;
+      if(filter==="today")return p.steps.some(s=>!s.done&&s.date<=iso(today0()));
+      return true;
+    })
+    .sort((a,b)=>a.due.localeCompare(b.due));
+  $("#projects").innerHTML=list.length?list.map(card).join(""):
+    `<div class="panel empty"><b>Nothing here yet</b>Add a brief on the left and we'll turn panic into a plan.</div>`;
+  document.querySelectorAll("[data-toggle]").forEach(el=>el.addEventListener("click",()=>{
+    const [pid,idx]=el.dataset.toggle.split(":");const p=projects.find(x=>x.id===pid);
+    p.steps[+idx].done=!p.steps[+idx].done;save();render();
+    if(progress(p)===100)toast("🎉 Brief complete — critique, here you come!");
+  }));
+  document.querySelectorAll("[data-del]").forEach(el=>el.addEventListener("click",()=>{
+    const p=projects.find(x=>x.id===el.dataset.del);
+    if(confirm(`Delete “${p.title}”?`)){projects=projects.filter(x=>x.id!==p.id);save();render();toast("Brief deleted.")}
+  }));
+  document.querySelectorAll("[data-edit]").forEach(el=>el.addEventListener("click",()=>startEdit(el.dataset.edit)));
+  document.querySelectorAll("[data-print]").forEach(el=>el.addEventListener("click",()=>window.print()));
+}
+function loadBox(p){
+  const L=p.load;if(!L)return"";
+  if(L.overloaded)return `<div class="loadbox over"><b>⚠ Overloaded — this plan doesn't fit.</b>
+    It needs about <b>${hrs(L.totalHours)}</b> of work but you have <b>${hrs(L.capacity)}</b>
+    (${L.totalDays} day${L.totalDays>1?"s":""} × ${hrs(L.perDay)}/day, final day reserved for critique prep),
+    so it's short by roughly <b>${hrs(L.shortfall)}</b>. Steps that spill over are marked below.
+    <ul>${L.fixes.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  return `<div class="loadbox ok"><b>✓ Fits your schedule.</b> About ${hrs(L.totalHours)} of work across
+    ${L.totalDays} days at ${hrs(L.perDay)}/day (capacity ${hrs(L.capacity)}), final day reserved for critique prep &amp; file checks.</div>`;
+}
+function card(p){
+  const pct=progress(p),left=daysLeft(p),t=iso(today0());
+  const dueBadge=pct===100?`<span class="badge done">Finished ✓</span>`:
+    left<0?`<span class="badge hot">${-left}d overdue</span>`:
+    left===0?`<span class="badge hot">Due today</span>`:
+    left<=3?`<span class="badge hot">${left}d left</span>`:`<span class="badge due">${left} days left</span>`;
+  return `<article class="project">
+    <div class="phead"><div>
+      <h3>${esc(p.title)}</h3>
+      <div class="meta">${esc(p.course||"Studio brief")} · due ${fmt(parseDate(p.due))} · ~${p.hours}h/day</div>
+      ${p.deliverables?`<div class="meta" style="font-weight:600">📦 ${esc(p.deliverables)}</div>`:""}
+      ${p.notes?`<div class="meta" style="font-weight:600">📝 ${esc(p.notes)}</div>`:""}
+    </div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge type">${esc(p.type)}</span>${p.sample?`<span class="badge sample">Sample brief</span>`:""}${dueBadge}</div></div>
+    ${loadBox(p)}
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="pct">${pct}% · ${p.steps.filter(s=>s.done).length}/${p.steps.length} steps done</div>
+    <ul class="steps">${p.steps.map((s,i)=>`
+      <li class="${s.done?"done":""} ${!s.done&&s.date<=t?"today":""}">
+        <button class="check" data-toggle="${p.id}:${i}" aria-label="Toggle step">${s.done?"✓":""}</button>
+        <div><div class="stitle">${esc(s.title)} ${s.fromBrief?`<span class="badge brief">from your brief</span>`:""}${s.priority===3?` <span class="badge sample">optional</span>`:""}</div>
+        <div class="snote">${esc(s.note)}</div>
+        <div class="dayload">≈ ${hrs(s.est)}${s.spanDays>1?` · spans ${s.spanDays} days at ${hrs(p.hours)}/day`:""}${s.reserved?" · final-day reserve":""}${s.overflow?" · ⚠ spills past capacity":""}</div></div>
+        <div class="sdate">${fmt(parseDate(s.date))}${!s.done&&s.date<t?"<em>overdue</em>":!s.done&&s.date===t?"<em>today</em>":""}</div>
+      </li>`).join("")}</ul>
+    <div class="pactions">
+      <button class="btn ghost small" data-edit="${p.id}" type="button">Edit brief</button>
+      <button class="btn ghost small" data-print="${p.id}" type="button">Print plan</button>
+      <button class="btn ghost small" data-del="${p.id}" type="button">Delete brief</button>
+    </div>
+  </article>`;
+}
+
+function renderCritique(){
+  $("#critiqueList").innerHTML=CRITIQUE.map((c,i)=>`<li><input type="checkbox" id="c${i}" data-crit="${i}" ${state.critique[i]?"checked":""} style="width:auto;margin-top:2px"><label for="c${i}" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)">${c}</label></li>`).join("");
+  document.querySelectorAll("[data-crit]").forEach(el=>el.addEventListener("change",()=>{
+    state.critique[+el.dataset.crit]=el.checked;save();
+  }));
+}
+renderCritique();
+$("#due").min=iso(today0());
+$("#due").value=iso(addDays(today0(),10));
+
+function startEdit(id){
+  const p=projects.find(x=>x.id===id);if(!p)return;
+  editingId=id;
+  $("#title").value=p.title;$("#course").value=p.course||"";$("#type").value=p.type;
+  $("#due").value=p.due;$("#hours").value=String(p.hours);$("#level").value=p.level||"mid";
+  $("#deliverables").value=p.deliverables||"";$("#notes").value=p.notes||"";
+  $("#addTitle").textContent="Edit brief";
+  $("#submitBtn").textContent="Rebuild plan with new settings →";
+  $("#cancelEditBtn").style.display="block";
+  $("#addForm").scrollIntoView({behavior:"smooth",block:"start"});
+  toast("Editing — change the deadline or hours and the plan recalculates. Ticked steps stay ticked.");
+}
+function endEdit(){
+  editingId=null;$("#addForm").reset();
+  $("#due").value=iso(addDays(today0(),10));
+  $("#addTitle").textContent="Add a brief";
+  $("#submitBtn").textContent="Build my day-by-day plan →";
+  $("#cancelEditBtn").style.display="none";
+}
+$("#cancelEditBtn").addEventListener("click",endEdit);
+
+$("#addForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const data={title:$("#title").value.trim(),course:$("#course").value.trim(),
+    type:$("#type").value,due:$("#due").value,hours:+$("#hours").value,
+    level:$("#level").value,deliverables:$("#deliverables").value.trim(),notes:$("#notes").value.trim()};
+  if(!data.title||!data.due)return;
+  if(parseDate(data.due)<today0()){toast("That deadline is in the past — pick a future date.");return}
+  let p;
+  if(editingId){
+    p=projects.find(x=>x.id===editingId);
+    Object.assign(p,data);p.sample=false;
+    planProject(p); // recalculates; done state preserved by step title
+    toast(p.load.overloaded?`⚠ Rebuilt — but it's overloaded by ~${hrs(p.load.shortfall)}. See the fixes on the card.`
+      :`Plan rebuilt: ${p.steps.length} steps, ${hrs(p.load.totalHours)} of work, fits ${hrs(p.hours)}/day.`);
+  }else{
+    p={id:Math.random().toString(36).slice(2,9),...data,created:iso(today0()),steps:[]};
+    planProject(p);projects.unshift(p);
+    toast(p.load.overloaded?`⚠ Plan built, but overloaded by ~${hrs(p.load.shortfall)} — honest maths beats a fake plan. Fixes are on the card.`
+      :`Plan built: ${p.steps.length} steps, ${hrs(p.load.totalHours)} of work to ${fmt(parseDate(p.due))}. You've got this.`);
+  }
+  save();render();endEdit();
+  document.querySelector(".project")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("#filters").addEventListener("click",e=>{
+  const b=e.target.closest("[data-f]");if(!b)return;
+  filter=b.dataset.f;document.querySelectorAll(".fbtn").forEach(x=>x.classList.toggle("on",x===b));render();
+});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#resetBtn").addEventListener("click",()=>{if(confirm("Reset to the sample briefs?")){projects=seed();state.critique=CRITIQUE.map(()=>false);save();render();renderCritique();toast("Samples restored.")}});
+$("#copyBtn").addEventListener("click",async()=>{
+  const lines=["My Studio Sprint plan",""];
+  projects.slice().sort((a,b)=>a.due.localeCompare(b.due)).forEach(p=>{
+    lines.push(`■ ${p.title} (due ${p.due}, ${progress(p)}%${p.load?.overloaded?", OVERLOADED":""})`);
+    p.steps.forEach(s=>lines.push(`  ${s.done?"[x]":"[ ]"} ${s.date} — ${s.title} (≈${hrs(s.est)})`));
+    lines.push("");
+  });
+  try{await navigator.clipboard.writeText(lines.join("\n"));toast("Weekly plan copied — paste it anywhere.")}
+  catch(e){toast("Copy blocked by the browser — use Print plan instead.")}
+});
+
+/* Focus timer */
+let remain=25*60,timerId=null;
+const showTimer=()=>{$("#timer").textContent=`${String(Math.floor(remain/60)).padStart(2,"0")}:${String(remain%60).padStart(2,"0")}`};
+document.querySelectorAll("[data-min]").forEach(b=>b.addEventListener("click",()=>{
+  clearInterval(timerId);timerId=null;remain=+b.dataset.min*60;$("#timerBtn").textContent="Start";showTimer();
+}));
+$("#timerBtn").addEventListener("click",()=>{
+  if(timerId){clearInterval(timerId);timerId=null;$("#timerBtn").textContent="Resume";return}
+  $("#timerBtn").textContent="Pause";
+  timerId=setInterval(()=>{remain--;showTimer();
+    if(remain<=0){clearInterval(timerId);timerId=null;$("#timerBtn").textContent="Start";toast("⏰ Sprint done. Stretch, water, look at something far away.");}
+  },1000);
+});
+showTimer();render();
+</script>
+</body>
+</html>
