@@ -410,14 +410,14 @@ function schedule(p){
     fixes.push("Core steps are never auto-cut — the plan shows the overload instead of pretending it fits.");
   }
   return {steps,totalHours:Math.round(totalHours*10)/10,capacity,bodyHours:Math.round(bodyHours*10)/10,
-    bodyCapacity,totalDays,perDay,overloaded,shortfall,finalOver:Math.round(finalOver*10)/10,fixes,dayLoads};
+    bodyCapacity,effectiveCapacity:Math.round((bodyCapacity+Math.min(finalStep.est,perDay))*10)/10,totalDays,perDay,overloaded,shortfall,finalOver:Math.round(finalOver*10)/10,fixes,dayLoads};
 }
 function planProject(p){
   const r=schedule(p);
   const prev=new Map((p.steps||[]).map(s=>[s.title,s]));
   p.steps=r.steps.map(s=>({...s,id:(prev.get(s.title)&&typeof prev.get(s.title).id==="string"&&prev.get(s.title).id)||s.id||makeStepId(),done:!!(prev.get(s.title)&&prev.get(s.title).done)}));
   p.load={totalHours:r.totalHours,capacity:r.capacity,totalDays:r.totalDays,perDay:r.perDay,
-    overloaded:r.overloaded,shortfall:r.shortfall,finalOver:r.finalOver,fixes:r.fixes};
+    overloaded:r.overloaded,shortfall:r.shortfall,finalOver:r.finalOver,effectiveCapacity:r.effectiveCapacity,fixes:r.fixes};
   return p;
 }
 
@@ -531,12 +531,12 @@ function printProject(cardEl){
 function loadBox(p){
   const L=p.load;if(!L)return"";
   if(L.overloaded)return `<div class="loadbox over"><b>⚠ Overloaded — this plan doesn't fit.</b>
-    It needs about <b>${hrs(L.totalHours)}</b> of work but you have <b>${hrs(L.capacity)}</b>
+    It needs about <b>${hrs(L.totalHours)}</b> of work but you have <b>${hrs(L.effectiveCapacity??L.capacity)}</b> of usable capacity
     (${L.totalDays} day${L.totalDays>1?"s":""} × ${hrs(L.perDay)}/day, final day reserved for critique prep),
     so it's short by roughly <b>${hrs(L.shortfall)}</b>${L.finalOver?` (including <b>${hrs(L.finalOver)}</b> the final-day step exceeds that day's ${hrs(L.perDay)})`:""}. Steps that spill over are marked below.
     <ul>${L.fixes.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>`;
   return `<div class="loadbox ok"><b>✓ Fits your schedule.</b> About ${hrs(L.totalHours)} of work across
-    ${L.totalDays} days at ${hrs(L.perDay)}/day (capacity ${hrs(L.capacity)}), final day reserved for critique prep &amp; file checks.</div>`;
+    ${L.totalDays} days at ${hrs(L.perDay)}/day (usable capacity ${hrs(L.effectiveCapacity??L.capacity)}), final day reserved for critique prep &amp; file checks.</div>`;
 }
 function card(p){
   const pct=progress(p),left=daysLeft(p),t=iso(today0());
